@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f7f7f7;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+
+      .login-container {
+        background-color: #fff;
+        padding: 2rem;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        width: 300px;
+        text-align: center;
+      }
+
+      .login-container input {
+        width: 100%;
+        padding: 0.5rem;
+        margin: 0.5rem 0;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+      }
+
+      .login-container button {
+        width: 100%;
+        padding: 0.5rem;
+        background-color: #28a745;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .login-container button:hover {
+        background-color: #218838;
+      }
+
+      .error {
+        color: red;
+        margin-top: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-container">
+      <h2>Autentificare</h2>
+      <div id="loginForm">
+        <input type="email" id="email" placeholder="Email" required />
+        <button onclick="valideazaEmail()">Login</button>
+      </div>
+      <p id="error" class="error"></p>
+    </div>
+
+    <script>
+      // În interiorul fișierului tău HTML
+      async function valideazaEmail() {
+        let emailIntrodus = document.getElementById("email").value;
+
+        try {
+          // Facem cererea către serverul tău de Node.js
+          let raspuns = await fetch("http://localhost:3000/valideaza-email", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ email: emailIntrodus }),
+          });
+
+          // Citim răspunsul de la server
+          let dateDeLaServer = await raspuns.json();
+
+          if (dateDeLaServer.valid === true) {
+            // Serverul a zis că e ok, redirecționăm în funcție de tip
+            if (dateDeLaServer.tip === "farmacist") {
+              window.location.href = "farmacist.html";
+            } else {
+              window.location.href = "client.html";
+            }
+          } else {
+            alert("Emailul nu există în baza de date!");
+          }
+        } catch (eroare) {
+          alert("A apărut o problemă la conectarea cu serverul.");
+          console.error(eroare);
+        }
+      }
+    </script>
+  </body>
+</html>

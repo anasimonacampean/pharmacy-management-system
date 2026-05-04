@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Panou Farmacist</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        background-color: #f2f2f2;
+        margin: 20px;
+      }
+
+      h2 {
+        margin-top: 40px;
+      }
+
+      .container {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        overflow-y: auto;
+      }
+
+      .section {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+      }
+
+      input,
+      button {
+        padding: 5px;
+        margin: 5px 0;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .medicine-item {
+        border-bottom: 1px solid #ccc;
+        padding: 5px 0;
+      }
+
+      .cart-item {
+        border-bottom: 1px solid #ccc;
+        padding: 5px 0;
+      }
+
+      .tabs {
+        display: flex;
+        border-bottom: 2px solid #ccc;
+        cursor: pointer;
+      }
+
+      .tab {
+        padding: 10px 20px;
+        margin-right: 5px;
+        background: #e0e0e0;
+        border-radius: 5px 5px 0 0;
+      }
+
+      .tab.active {
+        background: #2e86de;
+        color: white;
+        font-weight: bold;
+      }
+
+      .tab-content {
+        display: none;
+        padding: 20px;
+        background: white;
+        border-radius: 0 5px 5px 5px;
+        margin-top: -2px;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+      .medicine-item {
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+        background-color: #f9f9f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .medicine-info {
+        flex: 1 1 60%;
+      }
+
+      .medicine-info p {
+        margin: 3px 0;
+      }
+
+      .medicine-actions {
+        display: flex;
+        gap: 5px;
+      }
+
+      .medicine-actions button {
+        padding: 5px 8px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      .medicine-actions button:hover {
+        opacity: 0.8;
+      }
+
+      .add-cart {
+        background-color: #2e86de;
+        color: white;
+      }
+
+      .edit {
+        background-color: #f0ad4e;
+        color: white;
+      }
+
+      .delete {
+        background-color: #d9534f;
+        color: white;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Panou Farmacist</h1>
+
+    <div class="container">
+      <div class="tabs">
+        <div class="tab active" onclick="showTab(0)">Dashboard</div>
+        <div class="tab" onclick="showTab(1)">Cos</div>
+        <div class="tab" onclick="showTab(2)">Gestioneaza stoc</div>
+      </div>
+      <!-- MEDICAMENTE -->
+      <div class="section tab-content active">
+        <h2>Gestionare Medicamente</h2>
+
+        <h3>Căutare</h3>
+        <input
+          type="text"
+          id="search"
+          placeholder="Caută medicament..."
+          onkeyup="renderMedicines()"
+        />
+
+        <h3>Listă Medicamente</h3>
+        <div id="medicineList"></div>
+      </div>
+
+      <div class="tab-content">
+        <!-- VÂNZARE -->
+        <div class="section">
+          <h2>Coș Vânzare</h2>
+
+          <div id="cartList"></div>
+
+          <h3>Total: <span id="total">0</span> lei</h3>
+          <button onclick="sell()">Finalizează vânzarea</button>
+        </div>
+      </div>
+      <div class="tab-content">
+        <h3>Caută medicamente online (FDA)</h3>
+        <input
+          type="text"
+          id="fdaSearchInput"
+          placeholder="Caută medicament online..."
+        />
+        <button onclick="searchFDA()">Caută</button>
+
+        <div id="fdaResults"></div>
+      </div>
+    </div>
+
+    <button onClick="logOut()">Log out</button>
+
+    <script>
+      // ======= DATE =======
+      let medicines = [];
+      let cart = [];
+
+      function deleteMedicine(id) {
+        medicines = medicines.filter((m) => m.id !== id);
+        renderMedicines();
+      }
+
+      function editMedicine(id) {
+        const med = medicines.find((m) => m.id === id);
+        const newStock = prompt("Stoc nou:", med.stock);
+        if (newStock !== null) {
+          med.stock = parseInt(newStock);
+          renderMedicines();
+        }
+      }
+
+      function renderMedicines() {
+        const list = document.getElementById("medicineList");
+        const search = document.getElementById("search").value.toLowerCase();
+
+        list.innerHTML = "";
+
+        medicines
+          .filter((m) => m.name.toLowerCase().includes(search))
+          .forEach((m) => {
+            list.innerHTML += `
+                  <div class="medicine-item">
+                      <div class="medicine-info">
+                          <p><strong>Nume:</strong> ${m.name}</p>
+                          <p><strong>Preț:</strong> ${m.price} lei</p>
+                          <p><strong>Stoc:</strong> ${m.stock}</p>
+                      </div>
+                      <div class="medicine-actions">
+                          <button class="add-cart" onclick="addToCart(${m.id})">Adaugă în coș</button>
+                          <button class="edit" onclick="editMedicine(${m.id})">Modifică</button>
+                          <button class="delete" onclick="deleteMedicine(${m.id})">Șterge</button>
+                      </div>
+                  </div>
+                  `;
+          });
+      }
+
+      // ======= COȘ =======
+
+      function addToCart(id) {
+        const med = medicines.find((m) => m.id === id);
+        if (!med) return;
+        const buc = parseInt(prompt("Introdu bucati"));
+        if (isNaN(buc) || buc <= 0) return alert("Număr invalid!");
+
+        const existing = cart.find((item) => item.medicineId === id);
+
+        // dacă nu mai avem stoc disponibil, alert
+        let totalInCart = existing ? existing.quantity : 0;
+        if (totalInCart + buc > med.stock) {
+          alert("Stoc insuficient!");
+          return;
+        }
+
+        if (existing) {
+          existing.quantity += buc;
+        } else {
+          cart.push({ medicineId: id, quantity: buc });
+        }
+
+        renderCart();
+      }
+
+      function removeFromCart(id) {
+        const index = cart.findIndex((item) => item.medicineId === id);
+        if (index === -1) return;
+
+        cart[index].quantity -= 1;
+        if (cart[index].quantity <= 0) {
+          cart.splice(index, 1);
+        }
+
+        renderCart();
+      }
+
+      function renderCart() {
+        const list = document.getElementById("cartList");
+        const totalSpan = document.getElementById("total");
+
+        list.innerHTML = "";
+        let total = 0;
+
+        cart.forEach((item) => {
+          const med = medicines.find((m) => m.id === item.medicineId);
+          if (!med) return;
+
+          const itemTotal = med.price * item.quantity;
+          total += itemTotal;
+
+          list.innerHTML += `
+                  <div class="cart-item">
+                      ${med.name} - ${med.price} lei x ${item.quantity} = ${itemTotal} lei
+                      <button onclick="removeFromCart(${med.id})">-</button>
+                      <button onclick="addToCart(${med.id})">+</button>
+                  </div>
+              `;
+        });
+
+        totalSpan.innerText = total;
+      }
+
+      function sell() {
+        cart.forEach((item) => {
+          const med = medicines.find((m) => m.id === item.medicineId);
+          if (med) {
+            med.stock -= item.quantity;
+          }
+        });
+
+        alert("Vânzare finalizată!");
+        cart = [];
+        renderCart();
+        renderMedicines();
+      }
+
+      function showTab(index) {
+        const tabs = document.querySelectorAll(".tab");
+        const contents = document.querySelectorAll(".tab-content");
+
+        tabs.forEach((tab, i) => {
+          if (i === index) {
+            tab.classList.add("active");
+          } else {
+            tab.classList.remove("active");
+          }
+        });
+
+        contents.forEach((content, i) => {
+          if (i === index) {
+            content.classList.add("active");
+          } else {
+            content.classList.remove("active");
+          }
+        });
+      }
+      // ====== ÎNCĂRCARE STOC DIN SERVER ======
+
+      async function loadStock() {
+        const response = await fetch("http://localhost:3000/stock");
+        medicines = await response.json();
+        renderMedicines();
+      }
+
+      loadStock();
+
+      //& asta este functia pe care o folosim sa cerem la server sa caute un medicament in APIul FDA (se apeleaza la apasarea butonului "cauta")
+      async function searchFDA() {
+        //& luam textul din inputul de cautare api
+        const query = document.getElementById("fdaSearchInput").value;
+
+        //& daca inputul e gol ne oprim
+        if (!query) return;
+
+        //& cerem la server sacaute folosind APIul prin "/search-fda" si ii trimitem textul cautat
+        const response = await fetch(
+          `http://localhost:3000/search-fda?q=${query}`,
+        );
+
+        const data = await response.json();
+
+        //& luam divul in care urmam sa adaugam rezultatele si il golim ca sa ne asiguram ca nu raman medicamente de la cautari anterioare
+        const resultsDiv = document.getElementById("fdaResults");
+        resultsDiv.innerHTML = "";
+
+        //& adaugam fiecare medicament returnat in div
+        data?.forEach((item) => {
+          resultsDiv.innerHTML += `
+                  <div>
+                      ${item.brand_name} - ${item.manufacturer}
+                      <button onclick="addFromFDA('${item.brand_name}')">
+                          Adaugă în stoc
+                      </button>
+                  </div>
+              `;
+        });
+      }
+
+      // ====== ADAUGARE DIN FDA ÎN STOC ======
+
+      async function addFromFDA(name) {
+        const price = prompt("Introdu preț:");
+        const stock = prompt("Introdu stoc:");
+
+        if (!price || !stock) return;
+
+        await fetch("http://localhost:3000/stock", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            name: name,
+            price: parseFloat(price),
+            stock: parseInt(stock),
+          }),
+        });
+
+        loadStock();
+      }
+
+      function logOut() {
+        window.location.href = "login.html";
+      }
+    </script>
+  </body>
+</html>

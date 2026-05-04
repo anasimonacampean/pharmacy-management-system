@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1771506138742,
+    "name": "Ibuprofen Dye Free",
+    "price": 7,
+    "stock": 20
+  },
+  {
+    "id": 1771506286355,
+    "name": "Advil",
+    "price": 18,
+    "stock": 90
+  },
+  {
+    "id": 1771507275714,
+    "name": "Enteric Coated Aspirin",
+    "price": 15,
+    "stock": 38
+  },
+  {
+    "id": 1771507283335,
+    "name": "Aspirin Enteric Coated",
+    "price": 6,
+    "stock": 90
+  },
+  {
+    "id": 1771507675392,
+    "name": "Zoloft",
+    "price": 70,
+    "stock": 13
+  },
+  {
+    "id": 1771508926329,
+    "name": "Warfarin Sodium",
+    "price": 12,
+    "stock": 78
+  },
+  {
+    "id": 1771509314667,
+    "name": "Rapidol Aspirin",
+    "price": 8,
+    "stock": 100
+  },
+  {
+    "id": 1771600258724,
+    "name": "Xanax",
+    "price": 1,
+    "stock": 1
+  },
+  {
+    "id": 1771600261685,
+    "name": "Xanax",
+    "price": 1,
+    "stock": 1
+  },
+  {
+    "id": 1771600264323,
+    "name": "Xanax XR",
+    "price": 1,
+    "stock": 1
+  }
+]

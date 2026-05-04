@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Asistent Farmacie AI</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f8;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        flex-direction: column;
+      }
+
+      .container {
+        display: flex;
+        overflow-y: auto;
+        flex-direction: column;
+      }
+
+      .chat-container {
+        width: 400px;
+        height: 600px;
+        background-color: white;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        max-height: 80vh;
+        overflow-y: auto;
+        box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+        height: 80vh;
+      }
+
+      .chat-messages {
+        flex-grow: 1;
+        padding: 10px;
+        overflow-y: auto;
+        flex: 1;
+      }
+
+      .message {
+        margin-bottom: 10px;
+        padding: 8px;
+        border-radius: 6px;
+        max-width: 80%;
+      }
+
+      .user-message {
+        background-color: #d1f0ff;
+        align-self: flex-end;
+      }
+
+      .ai-message {
+        background-color: #e8e8e8;
+        align-self: flex-start;
+      }
+
+      .chat-input {
+        display: flex;
+        padding: 10px;
+        border-top: 1px solid #ccc;
+      }
+
+      .chat-input input {
+        flex: 1;
+        padding: 8px;
+      }
+
+      .chat-input button {
+        padding: 8px 12px;
+        margin-left: 5px;
+        background-color: #2e86de;
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+
+      .chat-input button:hover {
+        background-color: #1b4f72;
+      }
+
+      .loading {
+        font-size: 12px;
+        color: gray;
+        margin-top: 5px;
+      }
+
+      .disclaimer {
+        font-size: 11px;
+        color: red;
+        padding: 5px;
+        text-align: center;
+      }
+
+      .tabs {
+        display: flex;
+        border-bottom: 2px solid #ccc;
+        cursor: pointer;
+      }
+
+      .tab {
+        padding: 10px 20px;
+        margin-right: 5px;
+        background: #e0e0e0;
+        border-radius: 5px 5px 0 0;
+      }
+
+      .tab.active {
+        background: #2e86de;
+        color: white;
+        font-weight: bold;
+      }
+
+      .tab-content {
+        display: none;
+        padding: 20px;
+        background: white;
+        border-radius: 0 5px 5px 5px;
+        margin-top: -2px;
+        max-height: 80vh;
+        width: 45vw;
+        overflow-y: auto;
+        margin-bottom: 20px;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .medicine-item {
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+        background-color: #f9f9f9;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .medicine-info {
+        flex: 1 1 60%;
+      }
+
+      .medicine-info p {
+        margin: 3px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="tabs">
+        <div class="tab active" onclick="showTab(0)">Medicamente</div>
+        <div class="tab" onclick="showTab(1)">Întreabă IA</div>
+      </div>
+      <div class="section tab-content active">
+        <h2>Stoc Medicamente</h2>
+
+        <h3>Căutare</h3>
+        <input
+          type="text"
+          id="search"
+          placeholder="Caută medicament..."
+          onkeyup="renderMedicines()"
+        />
+
+        <h3>Listă Medicamente</h3>
+        <div id="medicineList"></div>
+      </div>
+      <div class="chat-container tab-content">
+
+        <div class="chat-messages" id="chatMessages"></div>
+
+        <div class="disclaimer">
+          Acest sistem nu înlocuiește consultul medical.
+        </div>
+
+        <div class="chat-input">
+          <input
+            type="text"
+            id="userInput"
+            placeholder="Descrie simptomele..."
+          />
+          <button onclick="sendMessage()">Trimite</button>
+        </div>
+    </div>
+</div>
+<button onClick="logOut()">Log out</button>
+
+    <script>
+      let medicines = [];
+      const chatMessages = document.getElementById("chatMessages");
+      const userInput = document.getElementById("userInput");
+
+      // generăm un sessionId simplu
+      const sessionId = Math.random().toString(36).substring(2);
+
+      function addMessage(text, type) {
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add("message");
+
+        if (type === "user") {
+          messageDiv.classList.add("user-message");
+        } else {
+          messageDiv.classList.add("ai-message");
+        }
+
+        messageDiv.innerText = text;
+        chatMessages.appendChild(messageDiv);
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const text = userInput.value;
+
+        if (text.trim() === "") {
+          return;
+        }
+
+        addMessage(text, "user");
+        userInput.value = "";
+
+        const loadingText = document.createElement("div");
+        loadingText.classList.add("loading");
+        loadingText.innerText = "Se analizează simptomele...";
+        chatMessages.appendChild(loadingText);
+
+        //* aici cerem serverului sa ne genereze un raspuns folosind /chat, ii trimitem si textul introdus de client
+        try {
+          const response = await fetch("http://localhost:3000/chat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              sessionId: sessionId,
+              userMessage: text,
+            }),
+          });
+
+          const data = await response.json();
+
+          loadingText.remove();
+
+          if (data.success) {
+            addMessage(data.response, "ai");
+          } else {
+            addMessage("Eroare la procesare.", "ai");
+          }
+        } catch (error) {
+          loadingText.remove();
+          addMessage("Server indisponibil. Vorbiți cu farmacistul.", "ai");
+        }
+      }
+
+      // Permite trimiterea cu Enter
+      userInput.addEventListener("keypress", function (event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      });
+      function renderMedicines() {
+        const list = document.getElementById("medicineList");
+        const search = document.getElementById("search").value.toLowerCase();
+
+        list.innerHTML = "";
+
+        medicines
+          .filter((m) => m.name.toLowerCase().includes(search))
+          .forEach((m) => {
+            list.innerHTML += `
+                  <div class="medicine-item">
+                      <div class="medicine-info">
+                          <p><strong>Nume:</strong> ${m.name}</p>
+                          <p><strong>Preț:</strong> ${m.price} lei</p>
+                      </div>
+                  </div>
+                  `;
+          });
+      }
+      function showTab(index) {
+        const tabs = document.querySelectorAll(".tab");
+        const contents = document.querySelectorAll(".tab-content");
+
+        tabs.forEach((tab, i) => {
+          if (i === index) {
+            tab.classList.add("active");
+          } else {
+            tab.classList.remove("active");
+          }
+        });
+
+        contents.forEach((content, i) => {
+          if (i === index) {
+            content.classList.add("active");
+          } else {
+            content.classList.remove("active");
+          }
+        });
+      }
+
+      async function loadStock() {
+        const response = await fetch("http://localhost:3000/stock");
+        medicines = await response.json();
+        renderMedicines();
+      }
+
+      loadStock();
+
+      function logOut() {
+        window.location.href = "login.html";
+      }
+    </script>
+  </body>
+</html>
